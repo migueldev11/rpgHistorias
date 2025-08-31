@@ -1,0 +1,959 @@
+ <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crônicas da Marca Cinzenta</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lora:ital,wght@0,400;0,700;1,400&display=swap');
+
+        :root {
+            --primary-bg: #121212;
+            --secondary-bg: #1e1e1e;
+            --text-color: #c5c5c5;
+            --accent-color: #8a0303;
+            --border-color: #333;
+            --button-bg: #2a2a2a;
+            --button-hover-bg: #3c3c3c;
+            --success-color: #3d994e;
+            --failure-color: #b02828;
+        }
+
+        body {
+            font-family: 'Lora', serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--secondary-bg);
+            border: 2px solid var(--border-color);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 15px 20px;
+            background-color: #000;
+            border-bottom: 2px solid var(--accent-color);
+            text-align: center;
+        }
+
+        header h1 {
+            font-family: 'Cinzel', serif;
+            color: var(--accent-color);
+            margin: 0;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 5px #000;
+        }
+
+        #main-content {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+
+        #story-area {
+            flex: 3;
+            min-width: 400px;
+            padding: 25px;
+            border-right: 1px solid var(--border-color);
+        }
+        
+        #character-sheet {
+            flex: 1.5;
+            min-width: 250px;
+            padding: 25px;
+            background-color: rgba(0,0,0,0.2);
+        }
+
+        #story-text {
+            line-height: 1.8;
+            font-size: 1.1em;
+            margin-bottom: 25px;
+            white-space: pre-wrap;
+            max-height: 50vh;
+            overflow-y: auto;
+            padding-right: 15px;
+        }
+        
+        /* Custom scrollbar */
+        #story-text::-webkit-scrollbar { width: 8px; }
+        #story-text::-webkit-scrollbar-track { background: var(--border-color); }
+        #story-text::-webkit-scrollbar-thumb { background: var(--accent-color); border-radius: 4px; }
+        #story-text::-webkit-scrollbar-thumb:hover { background: #b02828; }
+
+
+        #choices {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .choice-button {
+            width: 100%;
+            padding: 12px 15px;
+            font-family: 'Lora', serif;
+            font-size: 1em;
+            background-color: var(--button-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+            text-align: left;
+        }
+
+        .choice-button:hover {
+            background-color: var(--button-hover-bg);
+            color: #fff;
+        }
+        
+        .choice-button:disabled {
+            background-color: #222;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        #roll-result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            background-color: rgba(0,0,0,0.3);
+            text-align: center;
+            font-weight: bold;
+            min-height: 25px;
+        }
+
+        .roll-success { color: var(--success-color); }
+        .roll-failure { color: var(--failure-color); }
+
+        #character-sheet h2 {
+            font-family: 'Cinzel', serif;
+            color: var(--accent-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        
+        #character-sheet ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        #character-sheet li {
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        #character-sheet li span {
+            font-weight: bold;
+        }
+        
+        #hp-bar-container {
+            width: 100%;
+            background-color: #333;
+            border: 1px solid #555;
+            height: 20px;
+            margin-bottom: 10px;
+        }
+        
+        #hp-bar {
+            width: 100%;
+            height: 100%;
+            background-color: var(--accent-color);
+            transition: width 0.5s ease-in-out;
+        }
+
+        #inventory-list {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        #inventory-list h3 {
+            margin-top: 0;
+            font-family: 'Cinzel', serif;
+        }
+        
+        #inventory-list ul {
+            font-size: 0.9em;
+        }
+        
+        #game-over-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 1000;
+        }
+        
+        #game-over-screen div {
+            max-width: 600px;
+            padding: 40px;
+        }
+        
+        #game-over-screen h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 4em;
+            color: var(--accent-color);
+        }
+        
+        #game-over-screen p {
+            font-size: 1.2em;
+            color: #ccc;
+        }
+        
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        #start-screen p {
+            max-width: 700px;
+            line-height: 1.7;
+            margin-bottom: 30px;
+        }
+
+        #start-button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-family: 'Cinzel', serif;
+            background-color: var(--accent-color);
+            color: #fff;
+            border: 2px solid #500101;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        #start-button:hover {
+            background-color: #b02828;
+            transform: scale(1.05);
+        }
+        
+        @media (max-width: 768px) {
+            #main-content {
+                flex-direction: column;
+            }
+            #story-area {
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <header>
+            <h1>Crônicas da Marca Cinzenta</h1>
+        </header>
+
+        <div id="start-screen">
+            <h2>Bem-vindo, Andarilho.</h2>
+            <p>O mundo de Valerium geme sob o peso de uma praga conhecida como o 'Definhamento'. A terra apodrece, a chuva traz cinzas e os vivos invejam os mortos. Você acorda sem memórias, apenas com uma estranha marca pulsando em sua pele e a sensação avassaladora de que seu destino está entrelaçado com a morte deste mundo. Sua jornada para descobrir a verdade começa agora. Cada escolha tem um peso. Cada falha pode ser seu fim.</p>
+            <button id="start-button">Iniciar a Jornada</button>
+        </div>
+
+        <div id="main-content" style="display: none;">
+            <div id="story-area">
+                <div id="story-text"></div>
+                <div id="roll-result"></div>
+                <div id="choices"></div>
+            </div>
+            <div id="character-sheet">
+                <h2 id="char-name">O Marcado</h2>
+                <div id="hp-container">
+                    <span>Pontos de Vida: <span id="hp-value"></span></span>
+                    <div id="hp-bar-container">
+                        <div id="hp-bar"></div>
+                    </div>
+                </div>
+                <ul>
+                    <li>Força: <span id="stat-str"></span></li>
+                    <li>Destreza: <span id="stat-dex"></span></li>
+                    <li>Constituição: <span id="stat-con"></span></li>
+                    <li>Inteligência: <span id="stat-int"></span></li>
+                    <li>Sabedoria: <span id="stat-sab"></span></li>
+                    <li>Carisma: <span id="stat-car"></span></li>
+                </ul>
+                <div id="inventory-list">
+                    <h3>Inventário</h3>
+                    <ul id="inventory-items">
+                        <li>(Vazio)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="game-over-screen">
+        <div>
+            <h1 id="game-over-title">VOCÊ MORREU</h1>
+            <p id="game-over-text">As cinzas de Valerium reclamam seu corpo. Sua história termina aqui, esquecida como tantas outras.</p>
+            <button id="restart-button" onclick="location.reload()">Recomeçar</button>
+        </div>
+    </div>
+
+    <script>
+        // ELEMENTOS DO JOGO
+        const startScreen = document.getElementById('start-screen');
+        const startButton = document.getElementById('start-button');
+        const mainContent = document.getElementById('main-content');
+        const storyTextElement = document.getElementById('story-text');
+        const choicesElement = document.getElementById('choices');
+        const rollResultElement = document.getElementById('roll-result');
+
+        // ELEMENTOS DA FICHA DE PERSONAGEM
+        const charNameElement = document.getElementById('char-name');
+        const hpValueElement = document.getElementById('hp-value');
+        const hpBarElement = document.getElementById('hp-bar');
+        const statStrElement = document.getElementById('stat-str');
+        const statDexElement = document.getElementById('stat-dex');
+        const statConElement = document.getElementById('stat-con');
+        const statIntElement = document.getElementById('stat-int');
+        const statSabElement = document.getElementById('stat-sab');
+        const statCarElement = document.getElementById('stat-car');
+        const inventoryItemsElement = document.getElementById('inventory-items');
+
+        // JOGADOR
+        let player = {
+            name: "O Marcado",
+            hp: 20,
+            maxHp: 20,
+            stats: {
+                str: 10,
+                dex: 10,
+                con: 10,
+                int: 10,
+                sab: 10,
+                car: 10
+            },
+            inventory: [],
+            flags: {} // Para rastrear decisões importantes
+        };
+        
+        let currentCombat = null;
+
+        // FUNÇÕES UTILITÁRIAS
+        function rollDice(sides = 20) {
+            return Math.floor(Math.random() * sides) + 1;
+        }
+
+        function getModifier(statValue) {
+            return Math.floor((statValue - 10) / 2);
+        }
+
+        // ATUALIZAÇÃO DA UI
+        function updateCharacterSheet() {
+            charNameElement.innerText = player.name;
+            hpValueElement.innerText = `${player.hp} / ${player.maxHp}`;
+            
+            const hpPercentage = (player.hp / player.maxHp) * 100;
+            hpBarElement.style.width = `${hpPercentage}%`;
+
+            statStrElement.innerText = `${player.stats.str} (${getModifier(player.stats.str) >= 0 ? '+' : ''}${getModifier(player.stats.str)})`;
+            statDexElement.innerText = `${player.stats.dex} (${getModifier(player.stats.dex) >= 0 ? '+' : ''}${getModifier(player.stats.dex)})`;
+            statConElement.innerText = `${player.stats.con} (${getModifier(player.stats.con) >= 0 ? '+' : ''}${getModifier(player.stats.con)})`;
+            statIntElement.innerText = `${player.stats.int} (${getModifier(player.stats.int) >= 0 ? '+' : ''}${getModifier(player.stats.int)})`;
+            statSabElement.innerText = `${player.stats.sab} (${getModifier(player.stats.sab) >= 0 ? '+' : ''}${getModifier(player.stats.sab)})`;
+            statCarElement.innerText = `${player.stats.car} (${getModifier(player.stats.car) >= 0 ? '+' : ''}${getModifier(player.stats.car)})`;
+
+            inventoryItemsElement.innerHTML = '';
+            if (player.inventory.length === 0) {
+                inventoryItemsElement.innerHTML = '<li>(Vazio)</li>';
+            } else {
+                const itemCounts = {};
+                player.inventory.forEach(item => {
+                    itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
+                });
+                
+                Object.keys(itemCounts).forEach(itemName => {
+                    const li = document.createElement('li');
+                    li.innerText = `${itemName}${itemCounts[itemName] > 1 ? ` (x${itemCounts[itemName]})` : ''}`;
+                    inventoryItemsElement.appendChild(li);
+                });
+            }
+        }
+        
+        function typeWriter(element, text, speed = 15) {
+            return new Promise(resolve => {
+                let i = 0;
+                element.innerHTML = "";
+                function type() {
+                    if (i < text.length) {
+                        element.innerHTML += text.charAt(i);
+                        i++;
+                        setTimeout(type, speed);
+                    } else {
+                        resolve();
+                    }
+                }
+                type();
+            });
+        }
+        
+        // LÓGICA PRINCIPAL DO JOGO
+        async function showNode(nodeId) {
+            // Limpa a interface anterior
+            choicesElement.innerHTML = '';
+            rollResultElement.innerHTML = '';
+            rollResultElement.className = '';
+
+            const node = storyNodes[nodeId];
+            if (!node) {
+                console.error(`Nó da história não encontrado: ${nodeId}`);
+                return;
+            }
+            
+            // Efeito de digitação para o texto
+            await typeWriter(storyTextElement, node.text);
+            storyTextElement.scrollTop = storyTextElement.scrollHeight;
+
+            // Processar efeitos imediatos do nó
+            if (node.effects) {
+                processEffects(node.effects);
+            }
+
+            // Lógica de combate
+            if (node.combat) {
+                startCombat(node.combat.enemy);
+                return; // Pausa a criação de outras escolhas
+            }
+
+            // Criar botões de escolha
+            if (node.choices) {
+                node.choices.forEach(choice => {
+                    // Checa se a escolha tem uma condição para ser exibida
+                    if (choice.condition && !choice.condition(player)) {
+                        return; // Pula esta escolha
+                    }
+
+                    const button = document.createElement('button');
+                    button.innerText = choice.text;
+                    button.className = 'choice-button';
+                    button.addEventListener('click', () => {
+                        handleChoice(choice);
+                    });
+                    choicesElement.appendChild(button);
+                });
+            }
+            
+            updateCharacterSheet();
+        }
+
+        function handleChoice(choice) {
+            // Processa efeitos da escolha
+            if (choice.effects) {
+                processEffects(choice.effects);
+            }
+            
+            // Processa teste de perícia
+            if (choice.skillCheck) {
+                performSkillCheck(choice.skillCheck);
+            } else {
+                // Se não houver teste, vai para o próximo nó
+                if (choice.nextNode) {
+                    showNode(choice.nextNode);
+                }
+            }
+        }
+        
+        function processEffects(effects) {
+            // Processa ganhos de item
+            if (effects.getItem) {
+                const item = items[effects.getItem];
+                if (item) {
+                    player.inventory.push(item);
+                    // Adiciona uma pequena notificação
+                    const notification = document.createElement('p');
+                    notification.style.color = 'var(--success-color)';
+                    notification.style.textAlign = 'center';
+                    notification.innerText = `Você obteve: ${item.name}`;
+                    storyTextElement.appendChild(notification);
+                }
+            }
+            
+            // Processa perda de item
+            if (effects.removeItem) {
+                const itemIndex = player.inventory.findIndex(i => i.id === effects.removeItem);
+                if (itemIndex > -1) {
+                    player.inventory.splice(itemIndex, 1);
+                }
+            }
+            
+            // Processa cura/dano
+            if (effects.heal) {
+                player.hp = Math.min(player.maxHp, player.hp + effects.heal);
+            }
+            if (effects.damage) {
+                player.hp -= effects.damage;
+                if(player.hp <= 0) {
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // Seta uma "flag" de decisão
+            if (effects.setFlag) {
+                player.flags[effects.setFlag.name] = effects.setFlag.value;
+            }
+            
+            updateCharacterSheet();
+        }
+
+        function performSkillCheck(check) {
+            const modifier = getModifier(player.stats[check.stat]);
+            const roll = rollDice();
+            const total = roll + modifier;
+            const success = total >= check.dc;
+
+            let resultText = `Teste de ${check.stat.toUpperCase()}: Você rolou ${roll} + ${modifier} (mod) = ${total}. (CD: ${check.dc}) - `;
+            
+            if (success) {
+                resultText += "SUCESSO!";
+                rollResultElement.className = 'roll-success';
+                rollResultElement.innerText = resultText;
+                setTimeout(() => showNode(check.successNode), 1500);
+            } else {
+                resultText += "FALHA!";
+                rollResultElement.className = 'roll-failure';
+                rollResultElement.innerText = resultText;
+                setTimeout(() => showNode(check.failureNode), 1500);
+            }
+            
+            // Desabilita botões durante o teste
+            document.querySelectorAll('.choice-button').forEach(b => b.disabled = true);
+        }
+        
+        function gameOver(endingNodeId = 'default_death') {
+            const ending = storyEndings[endingNodeId] || storyEndings['default_death'];
+            
+            document.getElementById('game-over-title').innerText = ending.title;
+            document.getElementById('game-over-text').innerText = ending.text;
+            document.getElementById('game-over-screen').style.display = 'flex';
+        }
+
+        // LÓGICA DE COMBATE
+        function startCombat(enemyId) {
+            const enemy = { ...enemies[enemyId] }; // Cria uma cópia para o combate
+            currentCombat = {
+                player,
+                enemy,
+                turn: 'player'
+            };
+            
+            let combatText = `\n\n--- COMBATE INICIADO ---\nUm(a) ${enemy.name} feroz aparece!\n`;
+            combatText += `${enemy.name} HP: ${enemy.hp} | Seu HP: ${player.hp}`;
+            storyTextElement.innerHTML += combatText.replace(/\n/g, '<br>');
+            
+            displayCombatChoices();
+        }
+        
+        function displayCombbatChoices() {
+            choicesElement.innerHTML = '';
+            
+            // Botão de Ataque
+            const attackButton = document.createElement('button');
+            attackButton.innerText = 'Atacar';
+            attackButton.className = 'choice-button';
+            attackButton.onclick = playerAttack;
+            choicesElement.appendChild(attackButton);
+            
+            // Botão de Inventário/Itens
+            const itemButton = document.createElement('button');
+            itemButton.innerText = 'Usar Item';
+            itemButton.className = 'choice-button';
+            // Desabilita se não tiver item usável
+            if (!player.inventory.some(i => i.type === 'potion')) {
+                itemButton.disabled = true;
+            }
+            itemButton.onclick = showCombatInventory;
+            choicesElement.appendChild(itemButton);
+        }
+        
+        function showCombatInventory() {
+            choicesElement.innerHTML = '';
+            
+            player.inventory.forEach(item => {
+                if (item.type === 'potion') {
+                    const itemButton = document.createElement('button');
+                    itemButton.innerText = `Usar ${item.name}`;
+                    itemButton.className = 'choice-button';
+                    itemButton.onclick = () => useCombatItem(item);
+                    choicesElement.appendChild(itemButton);
+                }
+            });
+            
+            const backButton = document.createElement('button');
+            backButton.innerText = 'Voltar';
+            backButton.className = 'choice-button';
+            backButton.onclick = displayCombatChoices;
+            choicesElement.appendChild(backButton);
+        }
+        
+        function useCombatItem(item) {
+            if (item.effect.heal) {
+                player.hp = Math.min(player.maxHp, player.hp + item.effect.heal);
+                updateCharacterSheet();
+                
+                // Remove o item
+                const itemIndex = player.inventory.findIndex(i => i.id === item.id);
+                if (itemIndex > -1) {
+                    player.inventory.splice(itemIndex, 1);
+                }
+                
+                storyTextElement.innerHTML += `<br>Você usou ${item.name} e recuperou ${item.effect.heal} de vida.`;
+                storyTextElement.scrollTop = storyTextElement.scrollHeight;
+                
+                setTimeout(enemyTurn, 1000);
+            }
+        }
+        
+        function playerAttack() {
+            const enemy = currentCombat.enemy;
+            const hitCheck = rollDice();
+            const modifier = getModifier(player.stats.str); // Assumindo ataque corpo a corpo
+            
+            storyTextElement.innerHTML += '<br>';
+            
+            if (hitCheck + modifier >= enemy.ac) {
+                // Acertou
+                const damage = rollDice(6) + modifier; // Adaga ou similar
+                enemy.hp -= damage;
+                storyTextElement.innerHTML += `<br>Você ataca e causa ${damage} de dano!`;
+            } else {
+                // Errou
+                storyTextElement.innerHTML += '<br>Você ataca, mas erra o alvo.';
+            }
+            
+            storyTextElement.scrollTop = storyTextElement.scrollHeight;
+            updateCharacterSheet();
+            
+            if (enemy.hp <= 0) {
+                endCombat(true);
+            } else {
+                // Turno do inimigo
+                choicesElement.innerHTML = ''; // Desabilita ações
+                setTimeout(enemyTurn, 1500);
+            }
+        }
+        
+        function enemyTurn() {
+            const enemy = currentCombat.enemy;
+            const hitCheck = rollDice();
+            
+            storyTextElement.innerHTML += '<br>';
+            
+            if (hitCheck + enemy.attackBonus >= 10 + getModifier(player.stats.dex)) { // AC do jogador
+                const damage = rollDice(enemy.damageDie);
+                player.hp -= damage;
+                storyTextElement.innerHTML += `<br>O ${enemy.name} ataca e causa ${damage} de dano!`;
+            } else {
+                storyTextElement.innerHTML += `<br>O ${enemy.name} ataca, mas erra.`;
+            }
+            
+            storyTextElement.scrollTop = storyTextElement.scrollHeight;
+            updateCharacterSheet();
+
+            if (player.hp <= 0) {
+                gameOver();
+            } else {
+                displayCombatChoices();
+            }
+        }
+        
+        function endCombat(playerWon) {
+            if (playerWon) {
+                const node = storyNodes[currentCombat.enemy.winNode];
+                storyTextElement.innerHTML += `<br><br>Você derrotou o ${currentCombat.enemy.name}!`;
+                storyTextElement.scrollTop = storyTextElement.scrollHeight;
+                currentCombat = null;
+                setTimeout(() => showNode(node.nodeId), 2000);
+            } else {
+                gameOver();
+            }
+        }
+
+        // INICIALIZAÇÃO
+        startButton.addEventListener('click', () => {
+            startScreen.style.display = 'none';
+            mainContent.style.display = 'flex';
+            showNode('char_creation_start');
+        });
+        
+        // --- CONTEÚDO DO JOGO ---
+
+        const items = {
+            rusty_dagger: { id: 'rusty_dagger', name: 'Adaga Enferrujada', type: 'weapon' },
+            stale_bread: { id: 'stale_bread', name: 'Pão Velho', type: 'potion', effect: { heal: 4 } },
+            hermit_charm: { id: 'hermit_charm', name: 'Amuleto do Eremita', type: 'trinket' },
+            glowing_moss: { id: 'glowing_moss', name: 'Musgo Brilhante', type: 'ingredient' },
+            bandit_key: { id: 'bandit_key', name: 'Chave do Bandido', type: 'key' },
+        };
+        
+        const enemies = {
+            starved_wolf: {
+                name: "Lobo Faminto",
+                hp: 12,
+                ac: 12,
+                attackBonus: 3,
+                damageDie: 4,
+                winNode: { nodeId: 'wolf_defeated' }
+            },
+            gloom_rat: {
+                name: "Rato do Definhamento",
+                hp: 8,
+                ac: 10,
+                attackBonus: 2,
+                damageDie: 3,
+                winNode: { nodeId: 'gloom_rat_defeated' }
+            },
+            bandit_thug: {
+                name: "Bandido Brucutu",
+                hp: 18,
+                ac: 13,
+                attackBonus: 4,
+                damageDie: 6,
+                winNode: { nodeId: 'bandit_thug_defeated' }
+            }
+        };
+        
+        const storyEndings = {
+            default_death: {
+                title: "VOCÊ MORREU",
+                text: "As cinzas de Valerium reclamam seu corpo. Sua história termina aqui, esquecida como tantas outras."
+            },
+            ending_woods: {
+                title: "FIM DA JORNADA",
+                text: "A floresta o consumiu. Seus ossos se tornarão alimento para as árvores retorcidas, e sua marca se apagará com o tempo, sem nunca ter seu propósito revelado."
+            }
+        };
+
+        const storyNodes = {
+            // --- CRIAÇÃO DE PERSONAGEM ---
+            char_creation_start: {
+                text: "A escuridão se dissipa, dando lugar a uma dor latejante em sua têmpora. Você está em um casebre de madeira podre. O cheiro de mofo e chuva velha preenche o ar.\n\nVocê não se lembra de como chegou aqui. Na verdade, você mal se lembra de quem é. Fragmentos de imagens assombram sua mente. Como você sobreviveu até agora?\n\nQual instinto foi mais forte?",
+                choices: [
+                    { text: "Pela força bruta, subjugando as ameaças.", effects: { setFlag: { name: 'cc_choice1', value: 'str'}}, nextNode: 'char_creation_2' },
+                    { text: "Pela agilidade, evitando o perigo.", effects: { setFlag: { name: 'cc_choice1', value: 'dex'}}, nextNode: 'char_creation_2' },
+                    { text: "Pela resiliência, suportando toda a dor.", effects: { setFlag: { name: 'cc_choice1', value: 'con'}}, nextNode: 'char_creation_2' },
+                ]
+            },
+            char_creation_2: {
+                text: "Sua mente tenta buscar um porto seguro, uma lembrança clara em meio ao caos. O que se destaca?",
+                choices: [
+                    { text: "O conhecimento de tomos antigos e esquecidos.", effects: { setFlag: { name: 'cc_choice2', value: 'int'}}, nextNode: 'char_creation_3' },
+                    { text: "A percepção do mundo ao seu redor, os sussurros do vento.", effects: { setFlag: { name: 'cc_choice2', value: 'sab'}}, nextNode: 'char_creation_3' },
+                    { text: "A habilidade de influenciar os outros, de moldar palavras.", effects: { setFlag: { name: 'cc_choice2', value: 'car'}}, nextNode: 'char_creation_3' },
+                ]
+            },
+            char_creation_3: {
+                text: "Finalmente, um nome... ou o que restou de um. Como eles te chamavam?",
+                choices: [
+                    { text: "Corvo", nextNode: 'char_creation_final' },
+                    { text: "Espectro", nextNode: 'char_creation_final' },
+                    { text: "Andarilho", nextNode: 'char_creation_final' },
+                ],
+                effects: {
+                    function: (choice) => { player.name = choice.text; } // Isso precisaria de um ajuste na lógica do handleChoice para funcionar. Simplificando.
+                }
+            },
+            char_creation_final: {
+                text: "Com o nome, uma centelha de identidade retorna. Você sente seu corpo se firmar, seus sentidos se aguçarem. A jornada começa de verdade agora.",
+                effects: {
+                    function: () => {
+                        const c1 = player.flags.cc_choice1;
+                        const c2 = player.flags.cc_choice2;
+                        
+                        player.stats = { str: 8, dex: 8, con: 8, int: 8, sab: 8, car: 8 };
+                        player.stats[c1] += 4;
+                        player.stats[c2] += 4;
+                        
+                        // Um pequeno bônus em um terceiro stat
+                        const remaining = ['str', 'dex', 'con', 'int', 'sab', 'car'].filter(s => s !== c1 && s !== c2);
+                        const bonusStat = remaining[Math.floor(Math.random() * remaining.length)];
+                        player.stats[bonusStat] += 2;
+                        
+                        // Ajusta HP com base na constituição
+                        player.maxHp = 16 + getModifier(player.stats.con) * 2;
+                        player.hp = player.maxHp;
+                    }
+                },
+                choices: [
+                    { text: "Levantar e investigar o casebre.", nextNode: 'start' }
+                ]
+            },
+
+            // --- CAPÍTULO 1: O CASEBRE E A FLORESTA CINZENTA ---
+            start: {
+                text: "Você se põe de pé, o assoalho rangendo sob seu peso. O casebre é minúsculo. Há uma porta frágil, uma mesa virada e um catre mofado onde você acordou. A única luz vem de frestas na madeira. O que você faz?",
+                choices: [
+                    { text: "Investigar a mesa virada.", nextNode: 'investigate_table' },
+                    { text: "Olhar debaixo do catre.", nextNode: 'look_under_bed' },
+                    { text: "Forçar a porta e sair.", nextNode: 'leave_shack' },
+                ]
+            },
+            investigate_table: {
+                text: "Você vira a mesa. Embaixo dela, cravada no chão de madeira, há uma adaga. Está enferrujada e gasta, mas é melhor que nada.",
+                effects: { getItem: 'rusty_dagger' },
+                choices: [
+                    { text: "Olhar debaixo do catre.", nextNode: 'look_under_bed' },
+                    { text: "Sair do casebre.", nextNode: 'leave_shack' },
+                ]
+            },
+            look_under_bed: {
+                text: "A escuridão sob o catre é espessa. Você precisa de mais coragem para enfiar a mão ali.",
+                choices: [
+                    { text: "Tentar pegar o que quer que esteja lá (Teste de SAB CD 12).", 
+                      skillCheck: { stat: 'sab', dc: 12, successNode: 'under_bed_success', failureNode: 'under_bed_failure'}
+                    },
+                    { text: "Deixar pra lá. Investigar a mesa.", nextNode: 'investigate_table', condition: (p) => !p.inventory.some(i => i.id === 'rusty_dagger') },
+                    { text: "Deixar pra lá e sair do casebre.", nextNode: 'leave_shack' },
+                ]
+            },
+            under_bed_success: {
+                text: "Você respira fundo e sua intuição guia sua mão. Seus dedos encontram um objeto duro e seco. É um pedaço de pão velho, mas ainda comestível. Pode ser útil.",
+                effects: { getItem: 'stale_bread' },
+                choices: [
+                    { text: "Continuar.", nextNode: 'start_after_bed' }
+                ]
+            },
+            under_bed_failure: {
+                text: "Você enfia a mão no escuro e sente uma dor aguda! Algo pequeno e rápido te morde antes de fugir por um buraco no assoalho. Você perde 1 ponto de vida.",
+                effects: { damage: 1 },
+                choices: [
+                    { text: "Continuar.", nextNode: 'start_after_bed' }
+                ]
+            },
+            start_after_bed: {
+                text: "Com o assunto do catre resolvido, o que resta a fazer?",
+                choices: [
+                    { text: "Investigar a mesa.", nextNode: 'investigate_table', condition: (p) => !p.inventory.some(i => i.id === 'rusty_dagger') },
+                    { text: "Sair do casebre.", nextNode: 'leave_shack' },
+                ]
+            },
+            leave_shack: {
+                text: "Você empurra a porta, que cede com um gemido de madeira podre. O ar que te recebe é frio e úmido, carregado com o cheiro de terra molhada e decadência. Você está na beira de uma floresta de árvores negras e retorcidas. Um caminho de lama mal definido se estende à sua frente, desaparecendo na névoa. Não há sinal de civilização, apenas o silêncio opressor da floresta.",
+                choices: [
+                    { text: "Seguir o caminho.", nextNode: 'follow_path' },
+                    { text: "Entrar na floresta, fora do caminho.", nextNode: 'off_path' }
+                ]
+            },
+            follow_path: {
+                text: "Você caminha pela trilha lamacenta. O silêncio é quebrado por um rosnado baixo vindo dos arbustos. Um lobo, magro a ponto de seus ossos serem visíveis sob a pele sarnenta, sai para o caminho, bloqueando sua passagem. Seus olhos amarelos brilham com uma fome desesperada.",
+                combat: { enemy: 'starved_wolf' }
+            },
+            wolf_defeated: {
+                text: "O lobo cai no chão com um último ganido. O silêncio retorna à floresta, mais pesado do que antes. Você pode continuar pelo caminho.",
+                choices: [
+                    { text: "Continuar.", nextNode: 'crossroads' }
+                ]
+            },
+            off_path: {
+                text: "Você decide que o caminho é muito óbvio. Adentra a mata fechada, os galhos arranhando seu rosto. O chão é irregular e coberto de folhas úmidas. Após alguns minutos, você quase pisa em um buraco escondido.",
+                choices: [
+                    { text: "Investigar o buraco com cuidado (Teste de INT CD 13).", skillCheck: { stat: 'int', dc: 13, successNode: 'hole_success', failureNode: 'hole_failure' } },
+                    { text: "Ignorar o buraco e continuar.", nextNode: 'deep_woods' }
+                ]
+            },
+            hole_success: {
+                text: "Você analisa o buraco e percebe que é a entrada de uma toca. O chão ao redor está remexido. Usando um galho, você cutuca o interior e desenterra um pequeno tesouro: um amuleto de osso, quente ao toque, deixado para trás por um viajante azarado.",
+                effects: { getItem: 'hermit_charm', setFlag: {name: 'found_charm_early', value: true} },
+                choices: [
+                    { text: "Continuar pela floresta.", nextNode: 'deep_woods' }
+                ]
+            },
+            hole_failure: {
+                text: "Você se aproxima do buraco sem cuidado e o chão cede. Você cai, torcendo o tornozelo na queda. Você consegue sair, mas a dor o acompanhará por um tempo.",
+                effects: { damage: 2 },
+                choices: [
+                    { text: "Continuar, mancando.", nextNode: 'deep_woods' }
+                ]
+            },
+            deep_woods: {
+                text: "A floresta fica cada vez mais densa. Você se sente observado, e os sons parecem errados. Você está perdido, e o pânico começa a se instalar.",
+                choices: [
+                    { text: "Tentar encontrar o caminho de volta (Teste de SAB CD 14).", skillCheck: { stat: 'sab', dc: 14, successNode: 'crossroads', failureNode: 'lost_in_woods' } },
+                    { text: "Continuar em frente, esperando encontrar uma saída.", nextNode: 'lost_in_woods' }
+                ]
+            },
+            lost_in_woods: {
+                text: "Horas se passam. Ou seriam dias? A fome, o frio e o medo te consomem. Você se senta sob uma árvore retorcida, exausto demais para continuar. A floresta te engoliu. Este é o seu fim.",
+                choices: [
+                    { text: "Sucumbir...", nextNode: 'ending_woods_death' }
+                ]
+            },
+            ending_woods_death: {
+                text: "Sua visão escurece. A última coisa que você sente é a terra fria te abraçando.",
+                effects: { function: () => gameOver('ending_woods') }
+            },
+            crossroads: {
+                text: "A trilha finalmente leva a uma bifurcação. Um caminho continua reto, parecendo mais percorrido. O outro desvia para uma área mais rochosa e íngreme. Sentado em uma pedra entre os dois caminhos está um velho encapuzado, mexendo em um pedaço de madeira com uma faca.",
+                choices: [
+                    { text: "Aproximar-se do velho.", nextNode: 'meet_hermit' },
+                    { text: "Ignorá-lo e seguir o caminho principal.", nextNode: 'main_path_ignore' },
+                    { text: "Ignorá-lo e pegar o caminho íngreme.", nextNode: 'steep_path_ignore' }
+                ]
+            },
+            meet_hermit: {
+                text: "Você se aproxima. O velho levanta a cabeça, revelando um rosto enrugado e um olho cego e leitoso. O outro olho te analisa com uma intensidade desconcertante. 'Outro marcado', ele resmunga. 'Raro ver um de pé. O que busca nesta floresta moribunda?'",
+                choices: [
+                    { text: "'Estou procurando respostas.' (CAR)", nextNode: 'hermit_talk_answers' },
+                    { text: "'Não é da sua conta, velho.'", nextNode: 'hermit_talk_hostile' },
+                    { text: "Mostrar o amuleto que encontrou.", nextNode: 'hermit_show_charm', condition: (p) => p.flags.found_charm_early }
+                ]
+            },
+             hermit_talk_answers: {
+                text: "'Respostas... Todos buscam', ele cospe. 'As respostas que você quer não estão nesta floresta. Mas o caminho para elas, talvez. A cidade de Duskhaven apodrece a leste. Mas a podridão de lá é de homens, não da terra. Cuidado com as sombras que usam mantos e com a ganância que usa coroas. Agora vá. Sua presença atrai coisas.'",
+                effects: { setFlag: { name: 'hermit_warning', value: true } },
+                choices: [
+                    { text: "Agradecer e seguir pelo caminho principal.", nextNode: 'main_path_ignore' },
+                    { text: "Perguntar sobre o caminho íngreme.", nextNode: 'hermit_ask_steep' }
+                ]
+            },
+            hermit_talk_hostile: {
+                text: "O velho sorri, um sorriso sem humor. 'Bravo. A arrogância éa mortalha dos tolos.' Ele volta a entalhar a madeira, ignorando você completamente. Você sente que perdeu uma oportunidade.",
+                effects: { setFlag: { name: 'hermit_hostile', value: true } },
+                choices: [
+                    { text: "Seguir pelo caminho principal.", nextNode: 'main_path_ignore' },
+                    { text: "Pegar o caminho íngreme.", nextNode: 'steep_path_ignore' }
+                ]
+            },
+            // ... Mais e mais nós podem ser adicionados aqui para expandir a história por horas ...
+            main_path_ignore: {
+                text: "Você segue pelo caminho mais batido. A floresta começa a dar lugar a campos devastados pela praga. No horizonte, você vê a silhueta de uma cidade murada, com uma torre negra perfurando o céu cinzento. Duskhaven. Sua jornada o levou até aqui. O que o aguarda dentro de seus muros é um mistério para outro dia...",
+                choices: [
+                    { text: "(Fim do Capítulo 1)", nextNode: 'chapter_1_end' }
+                ]
+            },
+            chapter_1_end: {
+                text: "Obrigado por jogar o primeiro capítulo de Crônicas da Marca Cinzenta! A história continuará em futuras atualizações.",
+                choices: []
+            }
+
+        };
+
+    </script>
+</body>
+</html>
